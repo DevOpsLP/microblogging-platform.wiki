@@ -163,37 +163,162 @@ func SetupRoutes(router *gin.Engine, userRepo persistence.UserRepository) {
 }
 ```
 
-### 4.2 Handlers para las Rutas
+A continuación se proporciona una guía completa de los métodos disponibles en el `user-service`, sus rutas y cómo utilizarlos:
 
-#### Ejemplo: Handler de Registro de Usuario
+### 4.2 Endpoints
 
-```go
-func (h *UserHandler) RegisterUser(c *gin.Context) {
-    var body struct {
-        Username string `json:"username" binding:"required"`
-        Email    string `json:"email" binding:"required,email"`
-    }
-    if err := c.ShouldBindJSON(&body); err != nil {
-        c.JSON(http.StatusBadRequest, gin.H{"error": "Datos de registro inválidos"})
-        return
-    }
-    user, err := h.userRepo.RegisterUser(body.Username, body.Email)
-    if err != nil {
-        c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo registrar el usuario"})
-        return
-    }
-    c.JSON(http.StatusOK, gin.H{
-        "message":  "Usuario registrado exitosamente",
-        "user_id":  user.ID,
-        "username": user.Username,
-        "email":    user.Email,
-    })
-}
+#### 1. Registrar Usuario
+
+- **Ruta**: `/register`
+- **Método**: `POST`
+- **Descripción**: Registra un nuevo usuario en la plataforma.
+- **Parámetros del Body**:
+  - `username` (string, requerido): Nombre del usuario.
+  - `email` (string, requerido): Email del usuario.
+- **Respuesta**:
+  - `200 OK`: Usuario registrado exitosamente, retorna `user_id`, `username` y `email`.
+  - `409 Conflict`: Usuario ya registrado.
+  - `400 Bad Request`: Datos inválidos.
+
+#### 2. Obtener Usuario por ID
+
+- **Ruta**: `/user-by-id/:id`
+- **Método**: `GET`
+- **Descripción**: Obtiene un usuario por su ID.
+- **Parámetros**:
+  - `id` (uint, requerido): ID del usuario.
+- **Respuesta**:
+  - `200 OK`: Información del usuario (`user_id`, `username`).
+  - `404 Not Found`: Usuario no encontrado.
+  - `400 Bad Request`: ID inválido.
+
+#### 3. Obtener Usuario por Nombre de Usuario
+
+- **Ruta**: `/user/:username`
+- **Método**: `GET`
+- **Descripción**: Obtiene un usuario por su nombre de usuario.
+- **Parámetros**:
+  - `username` (string, requerido): Nombre del usuario.
+- **Respuesta**:
+  - `200 OK`: Información del usuario (`user_id`, `username`).
+  - `404 Not Found`: Usuario no encontrado.
+
+#### 4. Obtener Todos los Usuarios
+
+- **Ruta**: `/users`
+- **Método**: `GET`
+- **Descripción**: Obtiene la lista de todos los usuarios registrados.
+- **Respuesta**:
+  - `200 OK`: Lista de usuarios con `user_id` y `username`.
+  - `500 Internal Server Error`: Error al obtener los usuarios.
+
+#### 5. Seguir a un Usuario
+
+- **Ruta**: `/follow`
+- **Método**: `POST`
+- **Descripción**: Permite a un usuario seguir a otro.
+- **Parámetros del Header**:
+  - `Username` (string, requerido): Nombre del usuario que realiza la solicitud.
+- **Parámetros del Body**:
+  - `follow_username` (string, requerido): Nombre del usuario a seguir.
+- **Respuesta**:
+  - `200 OK`: Usuario seguido exitosamente.
+  - `404 Not Found`: Usuario a seguir no encontrado.
+  - `400 Bad Request`: Username inválido.
+
+#### 6. Dejar de Seguir a un Usuario
+
+- **Ruta**: `/unfollow`
+- **Método**: `POST`
+- **Descripción**: Permite a un usuario dejar de seguir a otro.
+- **Parámetros del Header**:
+  - `Username` (string, requerido): Nombre del usuario que realiza la solicitud.
+- **Parámetros del Body**:
+  - `unfollow_username` (string, requerido): Nombre del usuario a dejar de seguir.
+- **Respuesta**:
+  - `200 OK`: Usuario dejado de seguir exitosamente.
+  - `404 Not Found`: Usuario a dejar de seguir no encontrado.
+  - `400 Bad Request`: Username inválido.
+
+#### 7. Obtener Seguidores
+
+- **Ruta**: `/followers`
+- **Método**: `GET`
+- **Descripción**: Obtiene la lista de seguidores del usuario.
+- **Parámetros del Header**:
+  - `Username` (string, requerido): Nombre del usuario para obtener seguidores.
+- **Respuesta**:
+  - `200 OK`: Lista de seguidores (`username`).
+  - `500 Internal Server Error`: Error al obtener los seguidores.
+  - `400 Bad Request`: Username inválido.
+
+#### 8. Obtener Usuarios Seguidos
+
+- **Ruta**: `/following`
+- **Método**: `GET`
+- **Descripción**: Obtiene la lista de usuarios seguidos.
+- **Parámetros del Header**:
+  - `Username` (string, requerido): Nombre del usuario para obtener usuarios seguidos.
+- **Respuesta**:
+  - `200 OK`: Lista de usuarios seguidos (`username`).
+  - `500 Internal Server Error`: Error al obtener los usuarios seguidos.
+  - `400 Bad Request`: Username inválido.
+
+### 4.3 Ejemplos de Peticiones cURL
+
+A continuación, se proporcionan ejemplos de cómo realizar solicitudes a cada uno de los endpoints utilizando `cURL`:
+
+#### 1. Registrar Usuario
+```sh
+curl -X POST http://localhost:8080/register \
+  -H "Content-Type: application/json" \
+  -d '{"username": "nuevo_usuario", "email": "nuevo_usuario@example.com"}'
 ```
 
-## 5. Pruebas con Gin y Testify
+#### 2. Obtener Usuario por ID
+```sh
+curl -X GET http://localhost:8080/user-by-id/1
+```
 
-### 5.1 Uso de `testing` y `Testify`
+#### 3. Obtener Usuario por Nombre de Usuario
+```sh
+curl -X GET http://localhost:8080/user/nuevo_usuario
+```
+
+#### 4. Obtener Todos los Usuarios
+```sh
+curl -X GET http://localhost:8080/users
+```
+
+#### 5. Seguir a un Usuario
+```sh
+curl -X POST http://localhost:8080/follow \
+  -H "Content-Type: application/json" \
+  -H "Username: nuevo_usuario" \
+  -d '{"follow_username": "user1"}'
+```
+
+#### 6. Dejar de Seguir a un Usuario
+```sh
+curl -X POST http://localhost:8080/unfollow \
+  -H "Content-Type: application/json" \
+  -H "Username: nuevo_usuario" \
+  -d '{"unfollow_username": "user1"}'
+```
+
+#### 7. Obtener Seguidores
+```sh
+curl -X GET http://localhost:8080/followers \
+  -H "Username: nuevo_usuario"
+```
+
+#### 8. Obtener Usuarios Seguidos
+```sh
+curl -X GET http://localhost:8080/following \
+  -H "Username: nuevo_usuario"
+```
+
+## 5. Uso de `testing` y `Testify`
 
 Utilizamos el paquete `testing` estándar de Go junto con `Testify` para hacer las pruebas más legibles y proporcionar mejores aserciones.
 
@@ -271,3 +396,4 @@ El `user-service` está diseñado para ser robusto y escalable, empleando herram
 - Alta calidad del servicio mediante pruebas exhaustivas.
 
 Este servicio es fundamental para la plataforma, ya que gestiona toda la información de los usuarios y sus interacciones sociales dentro de la aplicación.
+
